@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LoRa RSSI Scanner · jmadasme</title>
+<meta name="description" content="Escáner portátil de cobertura LoRaWAN sobre Heltec CubeCell HTCC-AB01: RSSI y SNR del gateway cada 30 s por serial USB.">
+<meta property="og:title" content="HTCC AMG8833 · jmadasme">
+<meta property="og:description" content="Escáner portátil de cobertura LoRaWAN sobre Heltec CubeCell HTCC-AB01: RSSI y SNR del gateway cada 30 s por serial USB.">
+<meta property="og:image" content="assets/og.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#06141b;--bg2:#081b23;--panel:#0b222b;
+  --line:rgba(148, 190, 200, .16);--text:#e6f0f3;--muted:#9db4bd;
+  --accent:#2A9D8F;--accent2:#457B9D;--accent3:#5B7C99;
+  --warm:#D6A86A;
+  --font:'Space Grotesk','Inter',system-ui,sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scrollbar-width:none}
+::-webkit-scrollbar{width:0;height:0}
+body{margin:0;background:
+  radial-gradient(900px 500px at 85% -10%,rgba(42,157,143,.12),transparent 60%),
+  radial-gradient(700px 400px at 5% 20%,rgba(69,123,157,.10),transparent 60%),
+  var(--bg);color:var(--text);font-family:var(--font);line-height:1.6;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background-image:linear-gradient(rgba(148,190,200,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(148,190,200,.035) 1px,transparent 1px);
+  background-size:72px 72px;mask-image:linear-gradient(to bottom,#000 0%,transparent 70%)}
+a{color:inherit;text-decoration:none}
+.wrap{width:min(1160px,calc(100% - 40px));margin:0 auto;position:relative;z-index:1}
+.nav{position:sticky;top:0;z-index:20;backdrop-filter:blur(16px);background:rgba(6,20,27,.78);border-bottom:1px solid var(--line)}
+.nav-in{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:14px 0}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:-.02em}
+.brand-mark{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#04141a}
+.nav-links{display:flex;align-items:center;gap:22px;font-size:13.5px;color:var(--muted)}
+.nav-links a:hover{color:var(--text)}
+.btn{display:inline-flex;align-items:center;gap:9px;border-radius:999px;padding:11px 18px;font-weight:650;font-size:13.5px;border:1px solid var(--line);transition:.18s}
+.btn-primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#04141a;border-color:transparent;box-shadow:0 12px 30px -16px rgba(42,157,143,.7)}
+.btn-primary:hover{filter:brightness(1.07);transform:translateY(-1px)}
+.btn-ghost:hover{border-color:rgba(148,190,200,.4);background:rgba(148,190,200,.06)}
+.hero{padding:clamp(64px,9vw,116px) 0 48px}
+.hero-grid{display:grid;grid-template-columns:1.08fr .92fr;gap:42px;align-items:center}
+.eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--accent);display:flex;align-items:center;gap:10px;margin-bottom:18px}
+.eyebrow::before{content:"";width:30px;height:1px;background:var(--accent);opacity:.8}
+h1{font-size:clamp(42px,6.2vw,76px);line-height:.98;letter-spacing:-.055em;margin:0 0 22px;font-weight:700}
+.grad{background:linear-gradient(100deg,var(--accent),var(--accent2) 55%,var(--accent3));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{font-size:clamp(17px,2vw,20px);color:#c3d4da;max-width:58ch;margin:0 0 26px;line-height:1.55}
+.hero-actions{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:22px}
+.badges{display:flex;gap:8px;flex-wrap:wrap}
+.badge{font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;padding:6px 10px;border:1px solid var(--line);border-radius:999px;color:var(--muted);background:rgba(11,34,43,.55)}
+.visual-frame{border:1px solid var(--line);border-radius:20px;padding:12px;background:linear-gradient(180deg,rgba(11,34,43,.9),rgba(6,20,27,.8));box-shadow:0 30px 80px -50px rgba(0,0,0,.9)}
+.visual-frame img{width:100%;display:block;border-radius:12px}
+.visual-caption{font-family:var(--mono);font-size:10.5px;color:var(--muted);margin:10px 4px 0;letter-spacing:.03em}
+.float-chip{display:inline-flex;align-items:center;gap:8px;margin:14px 0 0 12px;font-family:var(--mono);font-size:10.5px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:7px 11px;background:rgba(6,20,27,.8)}
+.live-dot{width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px rgba(42,157,143,.12)}
+.stats{border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:rgba(8,27,35,.45)}
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:0}
+.stat{padding:26px 22px;border-right:1px solid var(--line)}
+.stat:last-child{border-right:0}
+.stat-num{font-size:clamp(26px,3vw,36px);font-weight:700;letter-spacing:-.04em;line-height:1}
+.stat-label{font-family:var(--mono);font-size:10.5px;text-transform:uppercase;letter-spacing:.14em;color:var(--muted);margin-top:8px}
+.section{padding:clamp(52px,7vw,86px) 0;border-bottom:1px solid var(--line)}
+.section.tight{padding:clamp(42px,5vw,66px) 0}
+.section-head{max-width:760px;margin-bottom:30px}
+.kicker{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);margin-bottom:12px}
+h2{font-size:clamp(30px,4vw,46px);line-height:1.05;letter-spacing:-.04em;margin:0 0 12px}
+.section-sub{color:var(--muted);font-size:16px;margin:0;max-width:70ch}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.card{border:1px solid var(--line);border-radius:16px;padding:22px;background:linear-gradient(180deg,rgba(11,34,43,.72),rgba(6,20,27,.6))}
+.card h3{margin:0 0 8px;font-size:17px;letter-spacing:-.02em}
+.card p{margin:0;color:var(--muted);font-size:14.5px}
+.card .tag{font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);margin-bottom:10px;display:block}
+.timeline{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.step{border:1px solid var(--line);border-radius:14px;padding:18px;background:rgba(8,27,35,.55)}
+.step-n{font-family:var(--mono);font-size:10.5px;color:var(--accent);margin-bottom:10px}
+.step h4{margin:0 0 6px;font-size:14.5px}
+.step p{margin:0;color:var(--muted);font-size:13px}
+.versions{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.version{border:1px solid var(--line);border-radius:16px;padding:20px;background:linear-gradient(180deg,rgba(11,34,43,.7),rgba(6,20,27,.55));position:relative;overflow:hidden}
+.version::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:linear-gradient(180deg,var(--accent),var(--accent2));opacity:.8}
+.version-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.version h3{margin:0;font-size:18px;letter-spacing:-.02em}
+.version .count{font-family:var(--mono);font-size:10px;color:var(--muted);border:1px solid var(--line);padding:4px 8px;border-radius:999px}
+.version p{margin:0 0 14px;color:var(--muted);font-size:13.5px}
+.version a{font-family:var(--mono);font-size:11px;color:var(--accent);display:inline-flex;align-items:center;gap:6px}
+.version a:hover{color:var(--text)}
+.features{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.feature{border:1px solid var(--line);border-radius:14px;padding:18px;background:rgba(8,27,35,.45)}
+.feature h4{margin:0 0 6px;font-size:14.5px}
+.feature p{margin:0;color:var(--muted);font-size:13px}
+.stack-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.chip{font-family:var(--mono);font-size:10.5px;padding:6px 10px;border:1px solid var(--line);border-radius:999px;color:var(--muted);background:rgba(11,34,43,.55)}
+.note{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:13px;color:var(--muted);font-size:12.5px;background:rgba(11,34,43,.35)}
+.note svg{flex:0 0 auto;color:var(--accent);margin-top:1px}
+.terminal{border:1px solid var(--line);border-radius:14px;background:#041016;overflow:hidden}
+.terminal-bar{display:flex;align-items:center;gap:6px;padding:10px 12px;border-bottom:1px solid var(--line);background:rgba(11,34,43,.7)}
+.dot{width:8px;height:8px;border-radius:50%;background:#36515c}
+.dot:first-child{background:#9b5b5b}.dot:nth-child(2){background:#9b8a5b}.dot:nth-child(3){background:#4f8f78}
+.terminal pre{margin:0;padding:16px;overflow:auto;font-family:var(--mono);font-size:12px;line-height:1.75;color:#c9dde2}
+.docs{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.doc{display:flex;flex-direction:column;gap:6px;border:1px solid var(--line);border-radius:14px;padding:17px;background:rgba(8,27,35,.45);transition:.18s}
+.doc:hover{border-color:rgba(42,157,143,.45);transform:translateY(-2px)}
+.doc .tag{font-family:var(--mono);font-size:9.5px;letter-spacing:.12em;color:var(--accent);text-transform:uppercase}
+.doc h4{margin:0;font-size:14.5px}
+.doc p{margin:0;color:var(--muted);font-size:12.5px}
+.cta{padding:clamp(54px,7vw,88px) 0;text-align:center}
+.cta-box{border:1px solid var(--line);border-radius:22px;padding:clamp(30px,5vw,56px);background:
+  radial-gradient(600px 260px at 50% 0%,rgba(42,157,143,.16),transparent 70%),
+  linear-gradient(180deg,rgba(11,34,43,.8),rgba(6,20,27,.65))}
+.cta h2{max-width:22ch;margin:0 auto 14px}
+.cta p{color:var(--muted);max-width:64ch;margin:0 auto 24px}
+.footer{border-top:1px solid var(--line);padding:34px 0 46px;color:var(--muted);font-size:12.5px}
+.footer-grid{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.footer a{color:var(--muted)}.footer a:hover{color:var(--text)}
+.reveal{opacity:1;transform:none}
+@media(max-width:900px){
+  .hero-grid,.stack-grid{grid-template-columns:1fr}
+  .stats-grid{grid-template-columns:1fr 1fr}
+  .stat:nth-child(2){border-right:0}
+  .timeline,.features,.docs{grid-template-columns:1fr 1fr}
+  .versions{grid-template-columns:1fr}
+}
+@media(max-width:620px){
+  .nav-links a:not(.btn){display:none}
+  .two,.timeline,.features,.docs{grid-template-columns:1fr}
+  .stats-grid{grid-template-columns:1fr}
+  .stat{border-right:0;border-bottom:1px solid var(--line)}
+  h1{font-size:42px}
+}
+
+/* ── Contenido heredado del proyecto original, en clave sobria ── */
+.rich{max-width:78ch}
+.rich p{margin:0 0 14px;color:#c3d4da}
+.rich h3{margin:26px 0 10px;font-size:19px;letter-spacing:-.02em}
+.rich h4{margin:22px 0 8px;font-size:15px;letter-spacing:-.01em}
+.rich ul,.rich ol{margin:0 0 16px;padding-left:22px;color:#c3d4da}
+.rich li{margin:0 0 6px}
+.rich figure{margin:22px 0;border:1px solid var(--line);border-radius:16px;padding:10px;background:rgba(11,34,43,.5)}
+.rich figure img{width:100%;display:block;border-radius:10px}
+.rich figcaption{font-family:var(--mono);font-size:11px;color:var(--muted);margin-top:9px;line-height:1.5}
+.rich .table-wrap{overflow-x:auto;margin:18px 0;border:1px solid var(--line);border-radius:12px}
+.rich table{border-collapse:collapse;width:100%;font-size:13.5px}
+.rich th,.rich td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.rich th{font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);background:rgba(11,34,43,.6)}
+.rich tr:last-child td{border-bottom:0}
+.rich pre{margin:18px 0;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:#04141a;overflow-x:auto;font-family:var(--mono);font-size:12px;line-height:1.6;color:#cfe3e8}
+.rich code{font-family:var(--mono);font-size:.92em}
+.rich .note{margin:18px 0;padding:13px 16px;border-left:2px solid var(--accent);background:rgba(42,157,143,.07);color:#c3d4da;font-size:14px}
+.rich .card-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:18px 0}
+.rich .card-grid .card{margin:0}
+
+
+.rich h3{margin:26px 0 8px}
+.rich p{margin:0 0 14px;color:var(--muted);line-height:1.7}
+.fail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:6px}
+.fail{background:rgba(11,34,43,.55);border:1px solid var(--line);border-radius:14px;padding:18px}
+.fail .v{font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--warm,#D6A86A)}
+.fail h3{font-size:16px;margin:8px 0 6px}
+.fail p{font-size:14px;margin:0;color:var(--muted)}
+.rating-head{display:flex;align-items:center;gap:20px;margin:6px 0 18px;padding:18px 20px;border:1px solid var(--line);border-radius:16px;background:rgba(11,34,43,.55)}
+.rating-avg{font-family:var(--mono);font-size:40px;line-height:1;color:var(--accent)}
+.rating-avg small{font-size:14px;color:var(--muted)}
+.rating-head p{margin:4px 0 0;font-size:14px;color:var(--muted);max-width:70ch}
+.rating{display:grid;gap:2px}
+.rating-row{display:grid;grid-template-columns:165px minmax(90px,1fr) 48px;gap:14px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}
+.rating-row:last-child{border-bottom:0}
+.rating-name{font-size:13.5px;font-weight:600}
+.rating-bar{height:6px;border-radius:99px;background:rgba(148,190,200,.14);overflow:hidden}
+.rating-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+.rating-score{font-family:var(--mono);font-size:12.5px;color:var(--accent);text-align:right}
+.rating-note{grid-column:2/-1;font-size:12.5px;color:var(--muted);margin-top:-4px}
+.faq{display:grid;gap:0;margin-top:4px}
+.faq details{border-bottom:1px solid var(--line);padding:14px 0}
+.faq summary{cursor:pointer;font-weight:600;font-size:15px;list-style:none}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::before{content:"+";display:inline-block;width:18px;color:var(--accent);font-family:var(--mono)}
+.faq details[open] summary::before{content:"–"}
+.faq p{margin:10px 0 0 18px;font-size:14px;color:var(--muted)}
+@media(max-width:720px){
+  .fail-grid{grid-template-columns:1fr}
+  .rating-head{flex-direction:column;align-items:flex-start}
+  .rating-row{grid-template-columns:120px 1fr 44px}
+}
+
+
+.detail h2{margin:34px 0 10px;font-size:24px;letter-spacing:-.02em}
+.detail h3{margin:24px 0 8px;font-size:17px}
+.detail p{margin:0 0 14px;color:var(--muted);line-height:1.75}
+.detail ul,.detail ol{margin:0 0 16px 20px;color:var(--muted)}
+.detail li{margin:6px 0}
+.detail table{width:100%;border-collapse:collapse;margin:14px 0;font-size:13.5px}
+.detail th,.detail td{border-bottom:1px solid var(--line);padding:9px 10px;text-align:left;vertical-align:top}
+.detail th{font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--accent)}
+.detail pre{background:rgba(6,20,27,.75);border:1px solid var(--line);border-radius:12px;padding:14px;overflow:auto;font-size:13px}
+.detail code{font-family:var(--mono);font-size:.92em}
+.detail img{max-width:100%;border-radius:12px;border:1px solid var(--line)}
+.detail blockquote{border-left:2px solid var(--accent);margin:14px 0;padding:2px 0 2px 16px;color:var(--muted)}
+
+</style>
+<link rel="stylesheet" href="assets/community.css?v=1">
+<link href="rec/player.css?v=1" rel="stylesheet"/>
+</head>
+<body>
+<header class="nav"><div class="wrap nav-in">
+  <a class="brand" href="/"><span class="brand-mark"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 2 9 5-9 5-9-5 9-5z"/><path d="m3 12 9 5 9-5M3 17l9 5 9-5"/></svg></span><span>jmadasme<span style="color:var(--accent)">.</span>portfolio</span></a>
+  <nav class="nav-links">
+    <a href="#proyecto">Proyecto</a><a href="#versiones">Arquitectura</a><a href="#stack">Stack</a><a href="#video">Video</a>
+<a href="#docs">Docs</a><a href="#comunidad">Comunidad</a>
+    <a class="btn btn-ghost" style="padding:9px 15px" href="/iot/">← IoT</a>
+  </nav>
+</div></header>
+<main id="top">
+<section class="hero"><div class="wrap hero-grid">
+  <div class="hero-copy">
+    <div class="eyebrow">HTCC · Cobertura LoRaWAN · Serial USB</div>
+    <h1>Caminar la faena.<br><span class='grad'>Ver el borde del enlace.</span></h1>
+    <p class="lead">Escáner portátil de cobertura LoRaWAN sobre Heltec CubeCell HTCC-AB01: cada 30 s un uplink confirmado, lectura inmediata de RSSI y SNR del ACK y una línea serial para el teléfono.</p>
+    <div class="hero-actions">
+      <a class="btn btn-primary" href="https://github.com/jmadasme/htcc-ab01-lora-rssi-scanner" target="_blank" rel="noopener">Ver el repositorio <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      <a class="btn btn-ghost" href="#arquitectura">Explorar arquitectura</a>
+    </div>
+    <div class="badges"><span class="badge">MIT</span><span class="badge">IoT &amp; Hardware</span><span class="badge">RadioLib 7.7.1</span><span class="badge">GitHub Pages</span></div>
+  </div>
+  <div class="hero-visual">
+    <div class="visual-frame"><img src="assets/architecture.svg" alt="Teléfono con OTG, CubeCell HTCC-AB01 y gateway Milesight UG56 midiendo cobertura LoRaWAN"></div>
+    <div class="visual-caption">El teléfono alimenta y lee la placa · el gateway responde con el ACK que se mide</div>
+    <div class="float-chip"><span class="live-dot"></span>[MEAS] cada 30 s</div>
+  </div>
+</div></section>
+
+<section class="stats"><div class="wrap stats-grid"><div class="stat"><div class="stat-num">30 s</div><div class="stat-label">intervalo</div></div><div class="stat"><div class="stat-num">SF7</div><div class="stat-label">factor fijo</div></div><div class="stat"><div class="stat-num">115200</div><div class="stat-label">baudios USB</div></div><div class="stat"><div class="stat-num">1 B</div><div class="stat-label">payload</div></div></div></section>
+
+<section class="section" id="proyecto"><div class="wrap">
+  <div class="section-head reveal"><div class="kicker">01 — El proyecto</div><h2>Qué resuelve</h2><p class="section-sub">Un medidor de cobertura LoRaWAN para trabajo de campo: el teléfono alimenta la placa por OTG y lee el serial; un compañero lleva el gateway con un power bank.</p></div>
+  <div class="two">
+    <div class="card reveal"><span class="tag">Problema</span><h3>El punto de partida</h3><p>Saber que el gateway existe no dice hasta dónde llega. Hace falta medir el borde del enlace caminando, con equipo liviano y sin instrumentos caros.</p></div>
+    <div class="card reveal"><span class="tag">Solución</span><h3>La propuesta</h3><p>Un firmware que manda un uplink confirmado cada 30 s, lee RSSI y SNR del ACK en SF7 y los imprime por el USB serial en una línea estable para una app de terminal.</p></div>
+  </div>
+</div></section>
+
+<section class="section tight rec-section" id="video" style="--accent:#2A9D8F;--accent2:#457B9D">
+<div class="wrap">
+<div class="rec-kicker">REC · VIDEO · 3:16</div>
+<h2 class="rec-h2">Escáner de cobertura LoRaWAN</h2>
+<p class="rec-lead">Recorrido por el firmware: uplink confirmado de un byte cada 30 s, medición de la señal del ACK/downlink, persistencia de sesión y nonces en EEPROM, formato serial sin heap y operación desde el teléfono.</p>
+<div class="rec-banner">
+<span class="rec-banner-icon">📋</span>
+<span>El video se reproduce en la página y se apoya en el código y la documentación del repositorio.</span>
+</div>
+<div class="rec-shell">
+<div class="rec-bar"><i></i><i></i><i></i><span class="rec-title">Escáner de cobertura LoRaWAN · asciinema</span><span class="rec-rec"><b></b>REC</span></div>
+<div class="rec-screen-wrap">
+<div class="rec-screen" id="rec-screen"></div>
+<div class="rec-poster" id="rec-poster">
+<div class="rec-kicker">ASCIINEMA · 3:16</div>
+</div>
+<div class="rec-poster-meta">htcc-ab01-lora-rssi-scanner · código real</div>
+<button class="rec-btn rec-primary" id="rec-start" type="button">▶ Reproducir</button>
+</div>
+<div class="rec-controls">
+<button class="rec-btn rec-primary" id="rec-play" type="button">▶ Reproducir</button>
+<button class="rec-btn" id="rec-restart" type="button">↺ Reiniciar</button>
+<input class="rec-progress" id="rec-range" type="range" min="0" max="1000" value="0" aria-label="Progreso"/>
+<span class="rec-time" id="rec-time">0:00 / 3:16</span>
+<select class="rec-speed" id="rec-speed" aria-label="Velocidad"><option value="1">1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
+<button class="rec-btn" id="rec-full" type="button" title="Pantalla completa">⛶</button>
+<button class="rec-btn" id="rec-copy" type="button">⧉ Copiar comandos</button>
+<a class="rec-download" href="rec/htcc-ab01-lora-rssi-scanner.cast" download>descargar .cast</a>
+</div>
+</div>
+</div>
+<p class="rec-note">El sketch y los comandos son reales; las credenciales deben completarse fuera del repositorio y las pruebas se hicieron con RadioLib 7.7.1 y un gateway Milesight UG56.</p>
+<div class="rec-chapters"><span class="rec-chip"><b>0:06</b> EL PROBLEMA</span><span class="rec-chip"><b>0:20</b> HARDWARE</span><span class="rec-chip"><b>0:33</b> HARDWARE</span><span class="rec-chip"><b>0:48</b> PAYLOAD</span><span class="rec-chip"><b>1:03</b> LECTURA</span><span class="rec-chip"><b>1:18</b> PAYLOAD</span><span class="rec-chip"><b>1:36</b> DOWNLINK</span><span class="rec-chip"><b>1:52</b> CICLO</span><span class="rec-chip"><b>2:08</b> DECODIFICADOR JS</span><span class="rec-chip"><b>2:23</b> DECODIFICADOR PY</span><span class="rec-chip"><b>2:38</b> MONITOR</span><span class="rec-chip"><b>2:53</b> CÓMO EJECUTARLO</span></div>
+</div>
+</section>
+
+<section class="section" id="versiones"><div class="wrap">
+  <div class="section-head reveal"><div class="kicker">02 — Arquitectura</div><h2>Del uplink al serial</h2><p class="section-sub">Un ciclo de Clase A pensado para que la medición ocurra antes de que la radio se apague.</p></div>
+  <div class="stack-grid">
+    <div class="card reveal"><span class="tag">Recorrido</span><h3>Cuatro pasos</h3><p>Uplink confirmado al fPort 1 en AU915 sub-banda 2 · ACK del gateway UG56 en la ventana RX · lectura inmediata de RSSI y SNR con getRSSI()/getSNR() · impresión de la línea [MEAS] a 115200 8N1 y sleep de la radio.</p></div>
+    <div class="card reveal"><span class="tag">Sesión</span><h3>EEPROM y nonces</h3><p>La sesión y los nonces se guardan en EEPROM emulada en el offset 64 (magics 0x5A/0x5B). Tras un join o cada 10 uplinks se persiste, y los nonces se guardan incluso si el join falla para evitar el error -1116.</p></div>
+  </div>
+  <div style="margin-top:22px"><figure class="figure reveal"><img loading="lazy" src="assets/architecture.svg" alt="Teléfono con OTG, Heltec CubeCell HTCC-AB01 y gateway Milesight UG56 midiendo cobertura LoRaWAN"><figcaption>El teléfono alimenta y lee la placa; la placa envía un uplink confirmado y mide el ACK que devuelve el gateway.</figcaption></figure></div>
+</div></section>
+
+<section class="section tight"><div class="wrap"><div class="section-head reveal"><div class="kicker">03 — Documentación</div><h2>Guía, operación, código y bitácora</h2><p class="section-sub">Todo el detalle está en el repositorio, incluido el formato serial y el procedimiento de campo.</p></div><div class="stack-grid">
+  <div class="card"><span class="tag">README</span><h3>La guía completa</h3><p>Hardware, región, OTAA, formato serial, calibración, advertencias y resumen rápido.</p></div>
+  <div class="card"><span class="tag">DATASHEET</span><h3>Manual de operación</h3><p>Pines, credenciales, uso en faena, formato de líneas y diagnóstico de problemas.</p></div>
+  <div class="card"><span class="tag">DEVELOPER</span><h3>Guía de código</h3><p>Ciclo de medición, EEPROM, RadioLib, formato serial y cómo extenderlo.</p></div>
+  <div class="card"><span class="tag">BITÁCORA</span><h3>Decisiones y tropiezos</h3><p>DevNonce -1116, tiny-printf, ventana RX y pruebas reales con el UG56.</p></div>
+</div></div></section>
+
+<section class="section tight"><div class="wrap"><div class="section-head reveal"><div class="kicker">El concepto</div><h2>Qué es y por qué existe</h2></div><div class="rich reveal"><p>HTCC_AB01_LoRa_RSSI_Scanner es un medidor portátil de cobertura LoRaWAN para faena minera. Sobre una Heltec CubeCell HTCC-AB01 conectada por USB OTG a un teléfono, el firmware envía cada 30 s un uplink confirmado al gateway Milesight UG56 que lleva un compañero con power bank, lee el RSSI y el SNR del ACK/downlink en el momento de recibirlo y los imprime por la puerta serial en una línea ASCII estable, pensada para una app de terminal serial en el teléfono.</p><p>El interés está en convertir una placa LoRaWAN de escritorio en un instrumento de campo: la medición es de bajada gateway→nodo en SF7 fijo, el nodo restaura su sesión y sus nonces desde EEPROM para no chocar con el error -1116 del servidor de red, y el formato serial se mantiene legible sin heap ni cadenas dinámicas. No es un nodo de sensores ni mide RSSI de uplink: informa el enlace de retorno que ve el teléfono mientras se camina.</p></div></div></section>
+
+<section class="section tight"><div class="wrap"><div class="section-head reveal"><div class="kicker">Lo que no funcionó</div><h2>Los tropiezos, documentados</h2><p class="section-sub">Las primeras versiones existen para que estos errores no se repitan: cada una dejó una decisión de diseño verificable.</p></div><div class="fail-grid reveal"><div class="fail"><div class="v">v1.0 · serial</div><h3>Líneas corruptas con %lu y %s</h3><p>El core CubeCell 1.4.0 envuelve snprintf con tiny-printf (--wrap=snprintf) y corrompe los formatos largos, así que las líneas de medición salían truncadas. Se aisló la salida en formatLine() usando vsnprintf de newlib sobre un buffer estático de 128 bytes.</p></div><div class="fail"><div class="v">v1.0 · sesión</div><h3>DevNonce repetido tras cada reinicio (-1116)</h3><p>Sin persistencia, cada arranque hacía un join nuevo y el Network Server embebido del UG56 respondía -1116 NO_JOIN_ACCEPT por nonce repetido. Se persistieron sesión y nonces en EEPROM emulada (offset 64, magics 0x5A/0x5B).</p></div><div class="fail"><div class="v">v1.0 · radio</div><h3>RSSI y SNR llegaban como cero</h3><p>Leer radio.getRSSI() y radio.getSNR() después de radio.sleep() devolvía valores inválidos. La medición se toma inmediatamente después de que sendReceive() confirma la recepción del ACK/downlink y antes de apagar la radio.</p></div><div class="fail"><div class="v">v1.0 · campo</div><h3>RSSI de laboratorio y 30 s que se estiran</h3><p>El gateway debe quedar con el NS embebido activo y el nodo enrolado; sin ACK solo se puede reportar NO_ACK, no un RSSI. El intervalo se completa tras el join y la ventana RX, con backoff de re-join 10→20→40→80→120 s.</p></div></div></div></section>
+
+<section class="section tight"><div class="wrap"><div class="section-head reveal"><div class="kicker">Ficha de evaluación</div><h2>Cómo se mide este proyecto</h2><p class="section-sub">Seis criterios con la misma escala en todo el catálogo, para comparar sin marketing.</p></div><div class="rating-head reveal"><div class="rating-avg">4.3<small>/5</small></div><div><strong>Madurez global</strong><p>Instrumento de campo sencillo y bien documentado para medir la cobertura de bajada de un gateway LoRaWAN mientras se camina, con una salida serial que una app de teléfono puede registrar directamente.</p></div></div><div class="rating reveal"><div class="rating-row"><div class="rating-name">Madurez</div><div class="rating-bar"><i style="width:80%"></i></div><div class="rating-score">4/5</div><div class="rating-note">Validado en hardware real con el UG56: BOOT, sesión restaurada, dos mediciones con ACK y RSSI/SNR decrecientes. Prototipo de campo sin tests automatizados.</div></div><div class="rating-row"><div class="rating-name">Reproducibilidad</div><div class="rating-bar"><i style="width:80%"></i></div><div class="rating-score">4/5</div><div class="rating-note">RadioLib 7.7.1, AU915 FSB2, SF7 fijo y core CubeCell 1.4.0 fijados; requiere placa HTCC-AB01, gateway UG56 y credenciales fuera de git.</div></div><div class="rating-row"><div class="rating-name">Documentación</div><div class="rating-bar"><i style="width:100%"></i></div><div class="rating-score">5/5</div><div class="rating-note">README extenso con formato serial, pinout, calibración y problemas; datasheet, developer y BITACORA con decisiones y evidencia real.</div></div><div class="rating-row"><div class="rating-name">Honestidad de límites</div><div class="rating-bar"><i style="width:100%"></i></div><div class="rating-score">5/5</div><div class="rating-note">Declara que mide bajada gateway→nodo en SF7, que NO_ACK no entrega señal, que no procesa downlinks de aplicación y que no usa deep sleep.</div></div><div class="rating-row"><div class="rating-name">Valor demostrativo</div><div class="rating-bar"><i style="width:80%"></i></div><div class="rating-score">4/5</div><div class="rating-note">Convierte una placa LoRaWAN en un medidor de cobertura de bajo costo con teléfono y OTG, útil para faena y levantamientos de enlace.</div></div><div class="rating-row"><div class="rating-name">Facilidad de despliegue</div><div class="rating-bar"><i style="width:80%"></i></div><div class="rating-score">4/5</div><div class="rating-note">Compilar y cargar con arduino-cli es directo; solo hay que copiar credentials.h, enrolar el nodo en el NS del UG56 y abrir una app serial 115200 8N1.</div></div></div></div></section>
+
+<section class="section tight"><div class="wrap"><div class="section-head reveal"><div class="kicker">Preguntas típicas</div><h2>Lo que suelen preguntar</h2></div><div class="faq reveal"><details><summary>¿Qué mide exactamente?</summary><p>Mide el RSSI y el SNR del ACK/downlink que el gateway UG56 envía al nodo después de un uplink confirmado, en SF7 y AU915 sub-banda 2. Es la señal de bajada gateway→nodo, no el RSSI del uplink.</p></details><details><summary>¿Qué necesito para usarlo?</summary><p>Una HTCC-AB01 con el firmware y antena 915 MHz, un teléfono con OTG y una app serial (por ejemplo Serial USB Terminal) a 115200 8N1, y un gateway Milesight UG56 con el nodo enrolado y su Network Server embebido activo.</p></details><details><summary>¿Cómo leo las mediciones?</summary><p>Por el puerto USB-CDC (CP2102 de la placa): una línea por ciclo, como <code>[MEAS] #0001 up=3434ms RSSI=-24 dBm SNR=10.0 dB SF=7 status=OK</code>. Si no llega ACK, aparece <code>status=NO_ACK</code> y RSSI/SNR como N/A.</p></details><details><summary>¿Por qué guarda la sesión en EEPROM?</summary><p>Para reanudar la sesión LoRaWAN sin hacer un join nuevo en cada reinicio y evitar el error -1116 por DevNonce repetido. También guarda nonces cuando un join falla.</p></details></div></div></section>
+<section class="cta"><div class="wrap"><div class="cta-box reveal">
+  <div class="kicker">Siguiente paso</div><h2>¿Te animás?</h2>
+  <p>Usá este proyecto como base para un medidor de cobertura LoRaWAN en faena. Está documentado para que puedas entenderlo, ejecutarlo y continuarlo sin adivinar.</p>
+  <div class="hero-actions" style="justify-content:center"><a class="btn btn-primary" href="https://github.com/jmadasme/htcc-ab01-lora-rssi-scanner" target="_blank" rel="noopener">Abrir el repositorio <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><a class="btn btn-ghost" href="/iot/">Ver más de IoT</a></div>
+</div></div></section>
+</main></main>
+<footer class="footer"><div class="wrap footer-grid">
+  <div><strong style="color:var(--text)">jmadasme.portfolio</strong> · 44 familias, 98 versiones, 3 secciones.<br>Documentación y sitios publicados con GitHub Pages.<br>Contacto · <a href="mailto:jmadasme@gmail.com">jmadasme@gmail.com</a> · <a href="mailto:jmadasme@protonmail.com">jmadasme@protonmail.com</a> · Telegram <a href="https://t.me/jmadasme" target="_blank" rel="noopener">@jmadasme</a></div>
+  <div><a href="/">Portada</a> · <a href="/iot/">IoT &amp; Hardware</a> · <a href="https://github.com/jmadasme" target="_blank" rel="noopener">GitHub</a></div>
+</div></footer>
+<script>window.PORTFOLIO_COMMUNITY={"account": "jmadasme", "repo": "htcc-ab01-lora-rssi-scanner", "coinNamespace": "jmadasme-htcc-ab01-lora-rssi-scanner-coins-v1", "faqs": [{"q": "¿Qué mide exactamente?", "a": "El RSSI y el SNR del ACK/downlink que el gateway UG56 envía al nodo tras un uplink confirmado, en SF7 y AU915 sub-banda 2."}, {"q": "¿Qué necesito para usarlo?", "a": "Una HTCC-AB01 con antena 915 MHz, un teléfono con OTG y app serial 115200 8N1, y un gateway Milesight UG56 con el nodo enrolado."}, {"q": "¿Cómo leo las mediciones?", "a": "Una línea por ciclo por el USB serial, como <code>[MEAS] #0001 RSSI=-24 dBm SNR=10.0 dB SF=7 status=OK</code>."}, {"q": "¿Por qué guarda la sesión en EEPROM?", "a": "Para reanudar sin re-join y evitar el error -1116 por DevNonce repetido; guarda también los nonces cuando un join falla."}, {"q": "¿Sirve para cualquier gateway?", "a": "Está pensado y probado con el Milesight UG56 y su Network Server embebido en AU915 FSB2; otro gateway requiere enrolar el nodo y la misma región."}]};</script>
+<script src="assets/community.js?v=2" defer></script>
+
+<script defer src="rec/htcc-amg8833.cast.js?v=1"></script>
+<script defer src="rec/player.js?v=1"></script>
+<script defer src="telemetry.js?v=2"></script>
+</body>
+</html>
